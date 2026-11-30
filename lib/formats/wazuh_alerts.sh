@@ -13,9 +13,9 @@ register_format wazuh_alerts "Wazuh alerts.json (level histogram, top rules/agen
 
 wazuh_alerts_detect() {
   printf '%s\n' "$SAMPLE" | awk "$AWK_JSON_LIB"'
-    /^[ \t]*\{/ {
+    !found && /^[ \t]*\{/ {
       rule = bl_jget(bl_json($0), "rule", "{")
-      if (bl_jget(rule, "level", "number")) { found = 1; exit }
+      if (bl_jget(rule, "level", "number")) found = 1
     }
     END { print found ? 95 : 0 }
   '

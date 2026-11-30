@@ -36,7 +36,8 @@ function journal_json(    root) {
 
 journald_detect() {
   printf '%s\n' "$SAMPLE" | awk "$AWK_JSON_LIB$AWK_TIME_LIB$JOURNAL_RECORD_AWK"'
-    /^[ \t]*\{/ { if (journal_json()) { json = 1; exit }; next }
+    json { next }
+    /^[ \t]*\{/ { if (journal_json()) json = 1; next }
     journal_iso() { hits++ }
     END { print (json ? 95 : hits >= 3 ? 75 : hits ? 55 : 0) }
   '

@@ -27,7 +27,7 @@ Needs bash 4.0+ and standard utilities. macOS ships bash 3.2, so
 single file with `tools/build.sh`.
 
 ```
-bashedlogs v2.1.0
+bashedlogs v2.1.1
   file    /var/log/auth.log
   format  auth_ssh
 
@@ -98,6 +98,9 @@ journalctl -u sshd -o short-iso | ./bashedlogs -
 `--format <name>` skips detection, and `--strict` exits 2 instead of falling
 back to `generic`. Detection samples the first 200 lines (256 KiB at most),
 so force the format when the records that matter sit deeper in a mixed file.
+One analyzer reads each file. A system log that carries a line from sshd can be
+read as an SSH log, so run it again with `--format syslog` to get its kernel
+and sudo findings.
 
 ## Exit codes
 
@@ -173,6 +176,15 @@ shellcheck -x bin/bashedlogs lib/core/*.sh lib/formats/*.sh tools/*.sh
 bats tests/
 tools/build.sh                 # -> dist/bashedlogs, the single-file artifact
 BASHEDLOGS_UNDER_TEST="$PWD/dist/bashedlogs" bats tests/   # same suite, built file
+```
+
+To run the same Bash 4.0/BusyBox compatibility checks as CI, start Docker
+Desktop and run these commands from the repository root. The checks exercise
+the source CLI and the release bundle using synthetic fixtures.
+
+```bash
+tools/build.sh
+docker run --rm --network none -v "$PWD:/repo:ro" -w /repo bash:4.0 bash tools/test-bash4.sh
 ```
 
 `bats-core` and `jq` are test-only. Enrichment optionally uses `mmdblookup`
