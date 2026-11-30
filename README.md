@@ -27,7 +27,7 @@ Needs bash 4.0+ and standard utilities. macOS ships bash 3.2, so
 single file with `tools/build.sh`.
 
 ```
-bashedlogs v2.1.1
+bashedlogs v2.2.0-alpha.2
   file    /var/log/auth.log
   format  auth_ssh
 
@@ -81,6 +81,36 @@ journalctl -u sshd -o short-iso | ./bashedlogs -
 ```
 
 `--help` lists every option.
+
+## Typed reports (2.2 alpha)
+
+The opt-in preview covers `web_access` and `auth_ssh` logs. Run this from
+the checkout to see the busiest client in the bundled example:
+
+```bash
+bin/bashedlogs --report-schema typed -o json tests/fixtures/web/access.log |
+  jq '.metrics | {total_requests, busiest: .top_clients[0]}'
+```
+
+The example returns 22 requests and `{"ip":"203.0.113.99","count":12}` for the
+busiest client. Request, HTTP status, and unparsed-line counts are numbers.
+`top_clients` and `top_paths` are arrays of up to five records, sorted by
+descending count and then by label in C locale order. Empty rankings are
+`[]`. Optional counters follow the legacy rules for when they appear.
+The `status_codes` array lists observed HTTP codes in ascending order with
+numeric `code` and `count` fields.
+
+SSH reports include numeric authentication counters and ranked
+`top_attacking_ips` and `targeted_users` arrays. IP addresses and usernames
+are strings. Ranked failure counts use the observed peer. In a bastion setup,
+that peer can be the jump host.
+
+The JSON report and the final NDJSON summary carry
+`"report_schema":"typed-preview-1"`. With NDJSON, select
+`select(.type == "summary") | .metrics` in jq. Finding data fields keep their
+v2 string values. The default is `--report-schema legacy`. Requesting typed
+output in pretty mode or outside the two preview analyzers is a usage error
+(exit 1).
 
 ## Formats
 
@@ -186,6 +216,9 @@ the source CLI and the release bundle using synthetic fixtures.
 tools/build.sh
 docker run --rm --network none -v "$PWD:/repo:ro" -w /repo bash:4.0 bash tools/test-bash4.sh
 ```
+
+The [v3 roadmap](docs/v3-roadmap.md) describes the proposed typed report format,
+the 2.x preview, and the migration checks.
 
 `bats-core` and `jq` are test-only. Enrichment optionally uses `mmdblookup`
 or your installed network lookup tools.

@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.2.0-alpha.2 (unreleased)
+
+- Added exact HTTP status counts to typed web reports.
+- Extended typed reports to SSH with numeric counters and structured peer
+  and username rankings.
+
+## v2.2.0-alpha.1 (unreleased)
+
+- Added an opt-in typed web report for JSON and NDJSON. Request and status
+  counts are numbers. Ranked clients and paths are arrays with numeric counts.
+  Select it with `--report-schema typed`. Existing callers default to legacy.
+
 ## v2.1.1
 
 A detection fix release. The default output is unchanged apart from these fixes.

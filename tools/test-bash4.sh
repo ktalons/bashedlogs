@@ -92,6 +92,23 @@ for bl in ./bin/bashedlogs ./dist/bashedlogs; do
   [[ $out == *'"format":"journald"'* && $out == *'"total_entries":"180"'* ]]
 done
 
+# *--- Typed Reports ---*
+
+for bl in ./bin/bashedlogs ./dist/bashedlogs; do
+  for mode in json ndjson; do
+    out=$("$bl" --report-schema typed -o "$mode" tests/fixtures/web/access.log)
+    [[ $out == *'"report_schema":"typed-preview-1"'* && $out == *'"total_requests":22,'* ]]
+    [[ $out == *'"top_clients":[{"ip":"203.0.113.99","count":12}'* ]]
+    [[ $out == *'"status_codes":['*'"code":403,"count":1},{"code":404,"count":12}'* ]]
+    out=$("$bl" --format web_access --report-schema typed -o "$mode" - < /dev/null)
+    [[ $out == *'"top_clients":[]'* && $out == *'"top_paths":[]'* ]]
+    [[ $out == *'"status_codes":[]'* ]]
+    out=$("$bl" --report-schema typed -o "$mode" tests/fixtures/auth/bruteforce.log)
+    [[ $out == *'"failed_auth":12,'* && $out == *'"accepted_logins":2,'* ]]
+    [[ $out == *'"targeted_users":[{"user":"admin","count":4}'* ]]
+  done
+done
+
 # *--- Pretty Output Runtime ---*
 
 esc=$(printf "\033") bel=$(printf "\007") csi=$(printf "\302\233") p=""
