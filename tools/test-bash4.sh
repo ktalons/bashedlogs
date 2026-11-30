@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ******************************************************************************
 # *Title: Bash 4.0 and BusyBox Compatibility Checks*
-# *Author: BashedLogs contributors*
+# *Author: Kyle Versluis (@ktalons)*
 # *Description: Runs the source CLI and release bundle in the CI floor image.*
 # ******************************************************************************
 set -euo pipefail

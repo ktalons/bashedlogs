@@ -27,7 +27,7 @@ Needs bash 4.0+ and standard utilities. macOS ships bash 3.2, so
 single file with `tools/build.sh`.
 
 ```
-bashedlogs v2.1.1
+bashedlogs v2.2.0-alpha.2
   file    /var/log/auth.log
   format  auth_ssh
 
