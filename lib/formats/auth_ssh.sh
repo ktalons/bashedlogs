@@ -115,7 +115,11 @@ function ssh_record(line,    s, h, tag, ts, root, ident, e) {
 }
 
 function ssh_event(s) {
-  return s ~ /^(Failed |Accepted |Invalid user |pam_unix\(sshd(-session|-auth)?:)/
+  return s ~ /^((Failed|Accepted) [^ ]+ for |Invalid user |pam_unix\(sshd(-session|-auth)?:)/
+}
+
+function ssh_probe(s) {
+  return s ~ /^Failed (publickey|none) |^Did not receive identification|^Connection (closed|reset) by .*preauth|^Received disconnect/
 }
 '
 
@@ -126,15 +130,24 @@ auth_ssh_detect() {
   # select the auth analyzer explicitly.
   printf '%s\n' "$SAMPLE" | awk -v YEAR=2000 -v BOM=$'\357\273\277' \
     "$AWK_TIME_LIB$AWK_JSON_LIB$SSH_RECORD_AWK"'
+    NF { records++ }
     /^[ \t]*\{/ { next }
     {
-      if (ssh_event(ssh_record($0))) hits++
+      body = ssh_record($0)
+      if (ssh_event(body)) hits++
       if (ssh_named) {
         named++
+        if (ssh_probe(body)) probes++
         if ($0 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T/) named_non_iso++
       }
     }
-    END { print (named >= 3 ? 95 : named_non_iso ? 80 : hits >= 3 ? 85 : hits ? 65 : 0) }
+    END {
+      # A producer tag alone identifies a dedicated sshd log. Mixed logs
+      # need an SSH event, or a pre-auth probe from a named sshd, before
+      # auth can outrank the system analyzer.
+      if (!hits && !probes && named < records) print 0
+      else print (named >= 3 ? 95 : named_non_iso ? 80 : hits >= 3 ? 85 : hits ? 65 : 0)
+    }
   '
 }
 
@@ -247,7 +260,7 @@ auth_ssh_analyze() {
         if (ssh_named) ssh_ev("accept", "both", peer_user)
         next
       }
-      if (body ~ /^Failed (publickey|none) |^Did not receive identification|^Connection (closed|reset) by .*preauth|^Received disconnect/) probes++
+      if (ssh_probe(body)) probes++
       if (body ~ /^pam_unix\(sshd(-session|-auth)?:session\): session opened/) sess_open++
       if (body ~ /^pam_unix\(sshd(-session|-auth)?:session\): session closed/) sess_close++
     }
@@ -376,45 +389,32 @@ auth_ssh_analyze() {
     ' | sort -t "$(printf '\t')" -k1,1r -k2,2rn -k3,3)
   fi
 
-  report_metric "total_lines" "$total"
-  report_metric "failed_auth" "$failed"
+  report_count "total_lines" "$total"
+  report_count "failed_auth" "$failed"
   report_metric "failure_source" "$source"
   if [ "$pam_dupes" -gt 0 ]; then
-    report_metric "pam_duplicate_lines" "$pam_dupes (not counted)"
+    report_metric "pam_duplicate_lines" "$pam_dupes (not counted)" "$pam_dupes"
   fi
-  report_metric "invalid_user_lines" "$invalid"
-  report_metric "accepted_logins" "$accepted"
-  report_metric "named_ssh_events" "$named"
-  report_metric "position_only_ssh_events" "$position"
-  if [ "$no_time" -gt 0 ]; then report_metric "ssh_events_without_time" "$no_time"; fi
-  if [ "$no_peer" -gt 0 ]; then report_metric "ssh_events_without_peer" "$no_peer"; fi
-  report_metric "sessions_opened" "$sess_open"
-  report_metric "sessions_closed" "$sess_close"
-  report_metric "probes_preauth" "$probes"
+  report_count "invalid_user_lines" "$invalid"
+  report_count "accepted_logins" "$accepted"
+  report_count "named_ssh_events" "$named"
+  report_count "position_only_ssh_events" "$position"
+  if [ "$no_time" -gt 0 ]; then report_count "ssh_events_without_time" "$no_time"; fi
+  if [ "$no_peer" -gt 0 ]; then report_count "ssh_events_without_peer" "$no_peer"; fi
+  report_count "sessions_opened" "$sess_open"
+  report_count "sessions_closed" "$sess_close"
+  report_count "probes_preauth" "$probes"
   if [ -n "$first_ts" ]; then
     report_metric "time_span" "$first_ts -> $last_ts"
   fi
 
   # Top attacking IPs (count desc, IP asc), max 5, from validated counts.
-  local top=""
-  while IFS=$'\t' read -r kind a b; do
-    if [ -z "$kind" ]; then continue; fi
-    if [ -n "$top" ]; then top="$top, "; fi
-    top="$top$b ($a)"
-  done < <(printf '%s\n' "$raw" | grep '^FIP' | sort -t "$(printf '\t')" -k2,2rn -k3,3 | head -5 || true)
-  if [ -n "$top" ]; then
-    report_metric "top_attacking_ips" "$top"
-  fi
-
-  local tusers=""
-  while IFS=$'\t' read -r kind a b; do
-    if [ -z "$kind" ]; then continue; fi
-    if [ -n "$tusers" ]; then tusers="$tusers, "; fi
-    tusers="$tusers$b ($a)"
-  done < <(printf '%s\n' "$raw" | grep '^FUSER' | sort -t "$(printf '\t')" -k2,2rn -k3,3 | head -5 || true)
-  if [ -n "$tusers" ]; then
-    report_metric "targeted_users" "$tusers"
-  fi
+  report_ranked_metric "top_attacking_ips" "ip" < <(
+    printf '%s\n' "$raw" | grep '^FIP' | sort -t "$(printf '\t')" -k2,2rn -k3,3 | head -5 || true
+  )
+  report_ranked_metric "targeted_users" "user" < <(
+    printf '%s\n' "$raw" | grep '^FUSER' | sort -t "$(printf '\t')" -k2,2rn -k3,3 | head -5 || true
+  )
 
   # Findings, worst first: compromise heuristic, bursts, root activity, noise.
   if [ -n "$windows" ]; then

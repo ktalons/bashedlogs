@@ -112,11 +112,15 @@ finding_to_json() {
 }
 
 metrics_to_json() {
-  local out="" i
+  local out="" i value
   if [ "${#M_KEY[@]}" -gt 0 ]; then
     for i in "${!M_KEY[@]}"; do
       if [ -n "$out" ]; then out="$out,"; fi
-      out="$out\"$(json_escape "${M_KEY[$i]}")\":\"$(json_escape "${M_VAL[$i]}")\""
+      value=${M_TYPED_JSON[$i]}
+      if [[ $REPORT_SCHEMA == legacy || -z $value ]]; then
+        value="\"$(json_escape "${M_VAL[$i]}")\""
+      fi
+      out+="\"$(json_escape "${M_KEY[$i]}")\":$value"
     done
   fi
   printf '{%s}' "$out"
@@ -174,8 +178,9 @@ emit_json() {
   if [ "$DO_IOCS" -eq 1 ]; then
     iocs=",\"iocs\":$(iocs_to_json)"
   fi
-  printf '{"tool":"bashedlogs","version":"%s","file":"%s","format":"%s","metrics":%s,"findings":[%s],"threat":{"score":%s,"level":"%s"}%s}\n' \
+  printf '{"tool":"bashedlogs","version":"%s",%s"file":"%s","format":"%s","metrics":%s,"findings":[%s],"threat":{"score":%s,"level":"%s"}%s}\n' \
     "$BASHEDLOGS_VERSION" \
+    "$3" \
     "$(json_escape "$file")" \
     "$fmt" \
     "$(metrics_to_json)" \
@@ -229,8 +234,9 @@ emit_ndjson() {
     ndjson_ioc_lines
     enrichment=",\"enrichment_status\":\"$(json_escape "$ENRICH_STATUS")\""
   fi
-  printf '{"type":"summary","tool":"bashedlogs","version":"%s","file":"%s","format":"%s","metrics":%s,"findings":%s,"threat":{"score":%s,"level":"%s"}%s}\n' \
+  printf '{"type":"summary","tool":"bashedlogs","version":"%s",%s"file":"%s","format":"%s","metrics":%s,"findings":%s,"threat":{"score":%s,"level":"%s"}%s}\n' \
     "$BASHEDLOGS_VERSION" \
+    "$3" \
     "$(json_escape "$file")" \
     "$fmt" \
     "$(metrics_to_json)" \
@@ -462,10 +468,13 @@ pretty_ioc_kind() {
 # *--- Dispatch ---*
 
 emit_output() {
-  local file=$1 fmt=$2
+  local file=$1 fmt=$2 schema_member=""
+  if [[ $REPORT_SCHEMA == typed ]]; then
+    schema_member='"report_schema":"typed-preview-1",'
+  fi
   case "$OUTPUT_MODE" in
-    json) emit_json "$file" "$fmt" ;;
-    ndjson) emit_ndjson "$file" "$fmt" ;;
+    json) emit_json "$file" "$fmt" "$schema_member" ;;
+    ndjson) emit_ndjson "$file" "$fmt" "$schema_member" ;;
     *) emit_pretty "$file" "$fmt" ;;
   esac
 }

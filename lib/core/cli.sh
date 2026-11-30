@@ -16,6 +16,7 @@
 
 LOGFILE=""
 OUTPUT_MODE="pretty"
+REPORT_SCHEMA="legacy"
 COLOR_MODE="auto"
 FORMAT_OVERRIDE=""
 STRICT=0
@@ -41,6 +42,7 @@ Usage:
 
 Options:
   -o, --output MODE     pretty (default), json, or ndjson
+      --report-schema S legacy (default) or typed (web and SSH JSON/NDJSON preview)
       --format FMT      skip detection, analyze as FMT (see --list-formats)
       --list-formats    list registered formats and exit
       --strict          exit 2 instead of falling back to the generic analyzer
@@ -101,6 +103,13 @@ parse_args() {
         case "$2" in
           pretty|json|ndjson) OUTPUT_MODE=$2 ;;
           *) die_usage "unknown output mode '$2' (pretty|json|ndjson)" ;;
+        esac
+        shift 2 ;;
+      --report-schema)
+        require_arg "$1" "$#"
+        case "$2" in
+          legacy|typed) REPORT_SCHEMA=$2 ;;
+          *) die_usage "--report-schema expects legacy or typed" ;;
         esac
         shift 2 ;;
       --format)
@@ -218,6 +227,9 @@ awk_log() {
 
 main() {
   parse_args ${1+"$@"}
+  if [[ $REPORT_SCHEMA == typed && $OUTPUT_MODE == pretty ]]; then
+    die_usage "--report-schema typed requires -o json or -o ndjson"
+  fi
   init_colors
   prepare_input
 
@@ -242,6 +254,9 @@ main() {
     fi
   fi
 
+  if [[ $REPORT_SCHEMA == typed && $fmt != web_access && $fmt != auth_ssh ]]; then
+    die_usage "the typed preview covers web_access and auth_ssh (selected $fmt)"
+  fi
   "${fmt}_analyze" "$LOGFILE"
   if [ "$DO_IOCS" -eq 1 ]; then
     extract_iocs "$LOGFILE"

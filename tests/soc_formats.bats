@@ -40,6 +40,18 @@ load test_helper
 
 # *--- DNS ---*
 
+@test "dns: query types list only observed record types" {
+  local log="$BATS_TEST_TMPDIR/dns.log"
+  printf '%s\n' '1.0 2025-06-12T17:00:01Z Z123 www.example.com A NOERROR UDP FRA6 192.0.2.10 -' > "$log"
+  run "$BL" -o json "$log"
+  [ "$status" -eq 0 ]
+  jq -e '.metrics.query_types == "A (1)"' <<< "$output"
+  printf '%s\n' '1.0 2025-06-12T17:00:02Z Z123 txt.example.com TXT NOERROR UDP FRA6 192.0.2.10 -' >> "$log"
+  run "$BL" -o json "$log"
+  [ "$status" -eq 0 ]
+  jq -e '.metrics.query_types == "A (1), TXT (1)"' <<< "$output"
+}
+
 @test "dns: detected and long-name tunneling flagged" {
   run bash -c "\"$BL\" -o json \"$FIXTURES/dns/route53.log\" | jq -r '.format, [.findings[] | select(.category==\"dns-tunneling-length\")][0].data.count'"
   [ "${lines[0]}" = "dns_route53" ]

@@ -70,7 +70,7 @@ dns_route53_analyze() {
       printf "SKIPPED\t%d\t-\n", skipped
       printf "NX\t%d\t-\n", nx
       printf "LONGQ\t%d\t%s\n", long_q, bl_tsv(long_ex)
-      printf "TXT\t%d\t-\n", qtype["TXT"]
+      if ("TXT" in qtype) printf "TXT\t%d\t-\n", qtype["TXT"]
       if (first_ts != "") printf "FIRSTTS\t%s\t-\n", first_ts
       if (last_ts != "") printf "LASTTS\t%s\t-\n", last_ts
       nq = 0; for (q in qnames) nq++

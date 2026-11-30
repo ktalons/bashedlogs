@@ -20,6 +20,7 @@ R_MAX_RANK=-1
 # Metrics: ordered key/value pairs for the stats section.
 M_KEY=()
 M_VAL=()
+M_TYPED_JSON=()
 
 # *--- Severity Model ---*
 
@@ -66,10 +67,33 @@ report_add() {
   R_KV+=("$kv")
 }
 
-# report_metric <key> <value>
+# The optional third argument is an encoded JSON value built by the producer.
 report_metric() {
   M_KEY+=("$1")
   M_VAL+=("$2")
+  M_TYPED_JSON+=("${3:-}")
+}
+
+# Counts come from awk aggregate counters, never from raw log fields.
+report_count() {
+  report_metric "$1" "$2" "$2"
+}
+
+# Read ranked TSV rows (kind, count, label) in the analyzer's display order.
+report_ranked_metric() {
+  local key=$1 field=$2 count label display="" entries=""
+  while IFS=$'\t' read -r _ count label; do
+    if [[ $REPORT_SCHEMA == typed ]]; then
+      entries+=${entries:+,}
+      entries+="{\"$field\":\"$(json_escape "$label")\",\"count\":$count}"
+    else
+      display+=${display:+, }
+      display+="$label ($count)"
+    fi
+  done
+  if [[ $REPORT_SCHEMA == typed || -n $display ]]; then
+    report_metric "$key" "$display" "[$entries]"
+  fi
 }
 
 # *--- Threat Scoring ---*

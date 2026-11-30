@@ -61,12 +61,14 @@ web_access_detect() {
 
 web_access_analyze() {
   local file=$1
-  local raw kind a b c
+  local raw kind a b c typed=0
+  if [[ $REPORT_SCHEMA == typed ]]; then typed=1; fi
 
-  raw=$(awk_log "$file" "$AWK_IP_LIB$WEB_RECORD_AWK"'
+  raw=$(awk_log "$file" -v TYPED="$typed" "$AWK_IP_LIB$WEB_RECORD_AWK"'
     {
       if (!web_record()) { skipped++; next }
       total++
+      if (TYPED) codes[status]++
       if (ip != "") ips[ip]++
       if (first_ts == "") first_ts = timestamp
       last_ts = timestamp
@@ -90,6 +92,16 @@ web_access_analyze() {
       }
     }
     END {
+      if (TYPED) {
+        sep = ""
+        printf "CODES\t["
+        for (code = 100; code <= 599; code++) {
+          if (!(code in codes)) continue
+          printf "%s{\"code\":%d,\"count\":%d}", sep, code, codes[code]
+          sep = ","
+        }
+        printf "]\n"
+      }
       printf "TOTAL\t%d\t-\n", total
       printf "SKIPPED\t%d\t-\n", skipped
       printf "S1XX\t%d\t-\n", s1xx
@@ -117,6 +129,7 @@ web_access_analyze() {
   local sqli_ex="" xss_ex="" trav_ex="" first_ts="" last_ts=""
   while IFS=$'\t' read -r kind a b; do
     case "$kind" in
+      CODES) report_metric "status_codes" "" "$a" ;;
       TOTAL) total=$a ;;
       SKIPPED) skipped=$a ;;
       S1XX) s1=$a ;;
@@ -133,36 +146,23 @@ web_access_analyze() {
     esac
   done < <(printf '%s\n' "$raw" | grep -Ev '^(IP|PATH|NF)' || true)
 
-  report_metric "total_requests" "$total"
-  if [ "$skipped" -gt 0 ]; then report_metric "unparsed_lines" "$skipped"; fi
-  if [ "$s1" -gt 0 ]; then report_metric "status_1xx" "$s1"; fi
-  report_metric "status_2xx" "$s2"
-  report_metric "status_3xx" "$s3"
-  report_metric "status_4xx" "$s4"
-  report_metric "status_5xx" "$s5"
+  report_count "total_requests" "$total"
+  if [ "$skipped" -gt 0 ]; then report_count "unparsed_lines" "$skipped"; fi
+  if [ "$s1" -gt 0 ]; then report_count "status_1xx" "$s1"; fi
+  report_count "status_2xx" "$s2"
+  report_count "status_3xx" "$s3"
+  report_count "status_4xx" "$s4"
+  report_count "status_5xx" "$s5"
   if [ -n "$first_ts" ]; then
     report_metric "time_span" "$first_ts -> $last_ts"
   fi
 
-  local list=""
-  while IFS=$'\t' read -r kind a b; do
-    if [ -z "$kind" ]; then continue; fi
-    if [ -n "$list" ]; then list="$list, "; fi
-    list="$list$b ($a)"
-  done < <(printf '%s\n' "$raw" | grep '^IP' | sort -t "$(printf '\t')" -k2,2rn -k3,3 | head -5 || true)
-  if [ -n "$list" ]; then
-    report_metric "top_clients" "$list"
-  fi
-
-  list=""
-  while IFS=$'\t' read -r kind a b; do
-    if [ -z "$kind" ]; then continue; fi
-    if [ -n "$list" ]; then list="$list, "; fi
-    list="$list$b ($a)"
-  done < <(printf '%s\n' "$raw" | grep '^PATH' | sort -t "$(printf '\t')" -k2,2rn -k3,3 | head -5 || true)
-  if [ -n "$list" ]; then
-    report_metric "top_paths" "$list"
-  fi
+  report_ranked_metric "top_clients" "ip" < <(
+    printf '%s\n' "$raw" | grep '^IP' | sort -t "$(printf '\t')" -k2,2rn -k3,3 | head -5 || true
+  )
+  report_ranked_metric "top_paths" "path" < <(
+    printf '%s\n' "$raw" | grep '^PATH' | sort -t "$(printf '\t')" -k2,2rn -k3,3 | head -5 || true
+  )
 
   if [ "$sqli" -gt 0 ]; then
     report_add high injection-sqli \
