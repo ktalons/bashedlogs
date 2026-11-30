@@ -115,7 +115,11 @@ function ssh_record(line,    s, h, tag, ts, root, ident, e) {
 }
 
 function ssh_event(s) {
-  return s ~ /^(Failed |Accepted |Invalid user |pam_unix\(sshd(-session|-auth)?:)/
+  return s ~ /^((Failed|Accepted) [^ ]+ for |Invalid user |pam_unix\(sshd(-session|-auth)?:)/
+}
+
+function ssh_probe(s) {
+  return s ~ /^Failed (publickey|none) |^Did not receive identification|^Connection (closed|reset) by .*preauth|^Received disconnect/
 }
 '
 
@@ -126,15 +130,24 @@ auth_ssh_detect() {
   # select the auth analyzer explicitly.
   printf '%s\n' "$SAMPLE" | awk -v YEAR=2000 -v BOM=$'\357\273\277' \
     "$AWK_TIME_LIB$AWK_JSON_LIB$SSH_RECORD_AWK"'
+    NF { records++ }
     /^[ \t]*\{/ { next }
     {
-      if (ssh_event(ssh_record($0))) hits++
+      body = ssh_record($0)
+      if (ssh_event(body)) hits++
       if (ssh_named) {
         named++
+        if (ssh_probe(body)) probes++
         if ($0 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T/) named_non_iso++
       }
     }
-    END { print (named >= 3 ? 95 : named_non_iso ? 80 : hits >= 3 ? 85 : hits ? 65 : 0) }
+    END {
+      # A producer tag alone identifies a dedicated sshd log. Mixed logs
+      # need an SSH event, or a pre-auth probe from a named sshd, before
+      # auth can outrank the system analyzer.
+      if (!hits && !probes && named < records) print 0
+      else print (named >= 3 ? 95 : named_non_iso ? 80 : hits >= 3 ? 85 : hits ? 65 : 0)
+    }
   '
 }
 
@@ -247,7 +260,7 @@ auth_ssh_analyze() {
         if (ssh_named) ssh_ev("accept", "both", peer_user)
         next
       }
-      if (body ~ /^Failed (publickey|none) |^Did not receive identification|^Connection (closed|reset) by .*preauth|^Received disconnect/) probes++
+      if (ssh_probe(body)) probes++
       if (body ~ /^pam_unix\(sshd(-session|-auth)?:session\): session opened/) sess_open++
       if (body ~ /^pam_unix\(sshd(-session|-auth)?:session\): session closed/) sess_close++
     }
