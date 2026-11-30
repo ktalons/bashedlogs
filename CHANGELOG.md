@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.1.1
+
+A detection fix release. The default output is unchanged apart from these fixes.
+
+- Fixed mixed syslog detection. An sshd startup message could hide kernel and
+  sudo findings and change the exit status of `--fail-level high` from 3 to 0.
+  A log still goes to the SSH analyzer when a named sshd logs authentication
+  events or pre-auth probes.
+- Fixed automatic detection of larger Wazuh and journald JSON samples. An
+  early match could close the sample pipe and abort analysis with exit 1.
+- Route 53 query-type counts now list only types present in the input.
+- The Bash 4.0 and BusyBox checks moved into `tools/test-bash4.sh`, so CI and
+  a local Docker run use the same script.
+
 ## v2.1.0
 
 An accuracy release. SSH reports now say how each event was attributed, the
