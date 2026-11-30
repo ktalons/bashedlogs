@@ -128,6 +128,9 @@ output in pretty mode or outside the two preview analyzers is a usage error
 `--format <name>` skips detection, and `--strict` exits 2 instead of falling
 back to `generic`. Detection samples the first 200 lines (256 KiB at most),
 so force the format when the records that matter sit deeper in a mixed file.
+One analyzer reads each file. A system log that carries a line from sshd can be
+read as an SSH log, so run it again with `--format syslog` to get its kernel
+and sudo findings.
 
 ## Exit codes
 

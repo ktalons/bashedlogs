@@ -66,9 +66,15 @@ done
 
 # *--- Release Candidate Regressions ---*
 
-cp tests/fixtures/syslog/system.log "$work/system.log"
-printf '%s\n' 'Jun 10 16:00:00 webserv sshd[123]: Server listening on 0.0.0.0 port 22.' >> "$work/system.log"
 head -n 1 tests/fixtures/dns/route53.log > "$work/dns.log"
+# Probes and cron lines fill the detection sample; the burst comes after it.
+awk 'BEGIN {
+  for (i = 0; i < 300; i++) {
+    printf "Jun 10 16:%02d:%02d webserv sshd[%d]: Connection closed by authenticating user root 203.0.113.%d port %d [preauth]\n", int(i / 60), i % 60, 1000 + i, i % 200 + 1, 40000 + i
+    if (i % 10 == 0) printf "Jun 10 16:%02d:%02d webserv CRON[%d]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)\n", int(i / 60), i % 60, 5000 + i
+  }
+  for (i = 0; i < 12; i++) printf "Jun 10 17:00:%02d webserv sshd[%d]: Failed password for root from 198.51.100.9 port %d ssh2\n", i, 9000 + i, 50000 + i
+}' > "$work/late-burst.log"
 for fixture in wazuh/alerts.json journald/export.json; do
   awk 'NR == 1 { for (i = 0; i < 180; i++) printf "%s%1000s\n", $0, ""; exit }' \
     "tests/fixtures/$fixture" > "$work/${fixture##*/}"
@@ -76,8 +82,8 @@ done
 
 for bl in ./bin/bashedlogs ./dist/bashedlogs; do
   rc=0
-  out=$("$bl" -o json --fail-level high "$work/system.log") || rc=$?
-  [[ $rc == 3 && $out == *'"format":"syslog"'* && $out == *'"category":"oom-killer"'* ]]
+  out=$("$bl" -o json --fail-level high "$work/late-burst.log") || rc=$?
+  [[ $rc == 3 && $out == *'"format":"auth_ssh"'* && $out == *'"category":"brute-force"'* ]]
   out=$("$bl" -o json "$work/dns.log")
   [[ $out == *'"query_types":"A (1)"'* ]]
   out=$("$bl" --strict -o json "$work/alerts.json")

@@ -9,16 +9,6 @@ load test_helper
 
 # *--- SSH Producer Evidence ---*
 
-@test "an sshd startup in mixed syslog preserves system findings and exit status" {
-  local log="$BATS_TEST_TMPDIR/system.log"
-  cp "$FIXTURES/syslog/system.log" "$log"
-  printf '%s\n' 'Jun 10 16:00:00 webserv sshd[123]: Server listening on 0.0.0.0 port 22.' >> "$log"
-  run "$BL" --fail-level high -o json "$log"
-  [ "$status" -eq 3 ]
-  jq -e '.format == "syslog" and
-    ([.findings[].category] | sort) == ["oom-killer","segfault","sudo-failures"]' <<< "$output"
-}
-
 @test "a dedicated sshd log still reports pre-authentication probes" {
   local log="$BATS_TEST_TMPDIR/sshd.log"
   printf '%s\n' 'Jun 10 16:00:00 webserv sshd[123]: Connection closed by 192.0.2.10 port 1234 [preauth]' > "$log"
@@ -27,13 +17,42 @@ load test_helper
   jq -e '.format == "auth_ssh" and .metrics.probes_preauth == "1"' <<< "$output"
 }
 
-@test "a systemd startup failure is not SSH authentication evidence" {
-  local log="$BATS_TEST_TMPDIR/system.log"
-  cp "$FIXTURES/syslog/system.log" "$log"
-  printf '%s\n' 'Jun 10 16:00:00 webserv systemd[1]: Failed to start backup.service.' >> "$log"
-  run "$BL" --fail-level high -o json "$log"
+# A burst that starts after the 200-line sample must still be found. The only
+# sshd line inside the sample is the one passed in.
+check_late_failures() {
+  local log="$BATS_TEST_TMPDIR/late.log"
+  awk -v first="$1" 'BEGIN {
+    print first
+    for (i = 0; i < 199; i++) print "Jun 10 16:00:00 web CRON[2]: job started"
+    for (i = 0; i < 2; i++) print "Jun 10 16:00:01 web sshd[1]: Failed password for root from 192.0.2.10 port 50000 ssh2"
+  }' > "$log"
+  run "$BL" --bf-threshold 2 --fail-level high -o json "$log"
   [ "$status" -eq 3 ]
-  jq -e '.format == "syslog"' <<< "$output"
+  jq -e '.format == "auth_ssh" and any(.findings[]; .category == "brute-force")' <<< "$output"
+}
+
+@test "failures after an sshd startup line and a full sample of cron lines are found" {
+  check_late_failures 'Jun 10 16:00:00 web sshd[1]: Server listening on 0.0.0.0 port 22.'
+}
+
+@test "failures after a failed key exchange and a full sample of cron lines are found" {
+  check_late_failures 'Jun 10 16:00:00 web sshd[1]: Unable to negotiate with 192.0.2.10 port 50000: no matching key exchange method found. Their offer: diffie-hellman-group1-sha1 [preauth]'
+}
+
+@test "a CRLF sshd log with a blank line passes strict detection" {
+  local log="$BATS_TEST_TMPDIR/crlf.log"
+  printf 'Jun 10 16:00:00 sshd[1]: Server listening on 0.0.0.0 port 22.\r\n\r\n' > "$log"
+  run "$BL" --strict -o json "$log"
+  [ "$status" -eq 0 ]
+  jq -e '.format == "auth_ssh"' <<< "$output"
+}
+
+@test "a certificate acceptance from sshd counts as a named SSH event" {
+  local log="$BATS_TEST_TMPDIR/cert.log"
+  printf '%s\n' 'Jun 10 16:00:00 web sshd[1]: Accepted certificate ID "alice" (serial 1) signed by CA ED25519 SHA256:example found at /etc/ssh/authorized_keys:1' > "$log"
+  run "$BL" --format auth_ssh -o json "$log"
+  [ "$status" -eq 0 ]
+  jq -e '.metrics.named_ssh_events == "1"' <<< "$output"
 }
 
 @test "probes and cron lines ahead of a late burst still select the auth analyzer" {

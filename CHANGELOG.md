@@ -12,13 +12,23 @@
   counts are numbers. Ranked clients and paths are arrays with numeric counts.
   Select it with `--report-schema typed`. Existing callers default to legacy.
 
-## v2.1.1 (unreleased)
+## v2.1.1
 
-- Fixed mixed syslog detection. An sshd startup message could hide kernel and
-  sudo findings and change the exit status of `--fail-level high` from 3 to 0.
+A detection fix release. The default output is unchanged apart from these fixes.
+
 - Fixed automatic detection of larger Wazuh and journald JSON samples. An
-  early match could close the sample pipe and abort analysis with exit 1.
+  early match could close the sample pipe and abort analysis with exit 1,
+  which a normal-size Wazuh `alerts.json` was enough to trigger.
 - Route 53 query-type counts now list only types present in the input.
+- The Bash 4.0 and BusyBox checks moved into `tools/test-bash4.sh`, so CI and
+  a local Docker run use the same script.
+
+Known limit, unchanged from v2.1.0: one analyzer reads each file. A system log
+that carries a line from sshd can be read as an SSH log, so its kernel and sudo
+findings are not reported and `--fail-level` can return 0. Run a mixed file a
+second time with `--format syslog`. A fix that chose between the two from the
+detection sample was tried and withdrawn, because it missed SSH bursts that
+start later in the file.
 
 ## v2.1.0
 

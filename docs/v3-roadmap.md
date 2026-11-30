@@ -8,15 +8,22 @@ for the release that changes the default machine report.
 
 | Candidate | Evidence |
 | --- | --- |
-| v2.1.1 | All 177 macOS tests passed against each entry point. The maintainer confirmed the Docker compatibility checks for source and bundle on November 29, 2026. Bundle SHA-256 `fb6f5ccaf8c3b39ade1eb1f215e8d4abdc6aff78ff29c434eea95614959bc767`. |
+| v2.1.1 | Released November 30, 2026. All 179 macOS tests passed against each entry point, and the Bash 4.0.44 and BusyBox checks passed for source and bundle. All 90 legacy comparisons matched v2.1.0 apart from the version. The release bundle was built by CI from the tag. SHA-256 `af61acaa2613855154113de221141858f3fc8c6474aea9cf5c26e87efcf7b16f`. |
 | v2.2.0-alpha.1 | All 180 macOS tests passed against each entry point. The 90 legacy comparisons covered 30 fixtures in three output modes and matched apart from the version. On November 30, 2026 the maintainer reported that the Docker checks passed with Bash 4.0.44(1)-release and BusyBox awk for source and bundle. The printed 1s and 0s timings cover the dense pretty-output check. Local bundle SHA-256 `f66dc6a10817c72d6b44fa9a87387dbddbd7f0856a7d8a6600cda4e61c004d78`. |
-| v2.2.0-alpha.2 | All 184 macOS tests passed against each entry point. All 90 legacy comparisons matched alpha.1 apart from the version. The maintainer reported that the Docker checks passed with Bash 4.0.44(1)-release and BusyBox awk for source and bundle, including the exact HTTP status counts and typed SSH checks. Local bundle SHA-256 `e7043c336cf98af570154bc25cac2cdfd0d4021bdceb70277334cd0ce19a0f5f`. |
+| v2.2.0-alpha.2 | All 186 macOS tests passed against each entry point. All 90 legacy comparisons matched the released v2.1.1 binary apart from the version. The Docker checks passed with Bash 4.0.44(1)-release and BusyBox awk for source and bundle, including the exact HTTP status counts and typed SSH checks. Local bundle SHA-256 `f11e3dde27cae58690ee856385adb7bc2307deafba335f9510dbb700f42403d3`. |
 
 The typed preview answers “Which client made the most requests?” on the web
 fixture. The typed JSON report and NDJSON summary return 22 requests and
 `{"ip":"203.0.113.99","count":12}` as the first ranked client. Alpha.2 adds
 exact HTTP status counts and extends the typed preview to SSH. Six analyzers
 still use the legacy schema.
+
+An earlier cut of v2.1.1 and of this preview tried to fix the mixed system
+log case inside format detection. It picked the syslog analyzer when the
+200-line sample held no SSH authentication event. An independent review showed
+that this missed bursts that begin later in the file, so the change was
+withdrawn before release. SSH detection matches v2.1.0. Step 5 below is the
+replacement, and `tests/detect.bats` pins each case the withdrawn change broke.
 
 ## Implementation sequence
 
@@ -26,6 +33,7 @@ still use the legacy schema.
 | 2. Typed SSH attribution | Which peer and usernames account for failed logins? Extend `--report-schema typed` to `auth_ssh`. Emit numeric counters and structured rankings for the existing source-IP and username metrics. Preserve the analyzer’s producer evidence and destination-host boundaries. | The brute-force fixture yields 12 failures, two accepted logins, top peer `203.0.113.66` with 12 failures, and user `admin` with four. A numeric-looking username stays a string. In a synthetic multi-host export, a bastion wrapper's command-audit message contributes zero authentication events. A genuine destination-side event is attributed to its logged peer. |
 | 3. Syslog and journal summaries | Which programs or journal sources account for volume? Give the existing `top_programs` and `top_units` metrics structured entries using the producer fields each analyzer actually reads. Document what the journal label represents. | Repeat a producer at different times and PIDs. Assert its count, tie ordering, empty rankings, and agreement between JSON and the NDJSON summary. Exercise classic syslog, short-ISO journal text, and journal JSON. |
 | 4. Complete the 2.x preview | Apply the same field-by-field approach to Wazuh, Route 53, firewall, and generic reports. Document units, optional fields, identifier types, and empty values as each analyzer lands. | Every analyzer has a synthetic fixture and a consumer query. Explicit legacy mode, default output, findings, enrichment, and exit codes pass the compatibility suite. Run the full macOS and Linux suites and the shared Bash 4.0/BusyBox checks before release. |
+| 5. Mixed system logs | Which findings does a file hold when sshd, the kernel and sudo all log to it? One analyzer reads each file today, so a system log that carries an sshd line can lose its kernel and sudo findings. Run the SSH and syslog analyzers over the same file and merge their findings. Do not choose between them from the detection sample. | A system log with one sshd startup line reports its kernel and sudo findings with exit 3. A log whose sample holds only an sshd startup or key-exchange line and cron lines still reports a brute-force burst that starts after line 200. A CRLF sshd log passes strict detection. A certificate login counts as a named SSH event. |
 
 ## How the references change scope
 
