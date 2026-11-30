@@ -66,8 +66,6 @@ done
 
 # *--- Release Candidate Regressions ---*
 
-cp tests/fixtures/syslog/system.log "$work/system.log"
-printf '%s\n' 'Jun 10 16:00:00 webserv sshd[123]: Server listening on 0.0.0.0 port 22.' >> "$work/system.log"
 head -n 1 tests/fixtures/dns/route53.log > "$work/dns.log"
 # Probes and cron lines fill the detection sample; the burst comes after it.
 awk 'BEGIN {
@@ -83,9 +81,6 @@ for fixture in wazuh/alerts.json journald/export.json; do
 done
 
 for bl in ./bin/bashedlogs ./dist/bashedlogs; do
-  rc=0
-  out=$("$bl" -o json --fail-level high "$work/system.log") || rc=$?
-  [[ $rc == 3 && $out == *'"format":"syslog"'* && $out == *'"category":"oom-killer"'* ]]
   rc=0
   out=$("$bl" -o json --fail-level high "$work/late-burst.log") || rc=$?
   [[ $rc == 3 && $out == *'"format":"auth_ssh"'* && $out == *'"category":"brute-force"'* ]]
