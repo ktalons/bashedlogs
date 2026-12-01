@@ -1,4 +1,4 @@
-# bashedlogs
+![bashedlogs: security log triage in one bash file](assets/bashedlogs-banner.png)
 
 [![ci][ci-badge]][ci]
 [![Bash 4.0+][bash-badge]][bash]
@@ -148,10 +148,10 @@ Setup and commit rules are in the [contributing guide][defaults]. Report vulnera
 
 ## Follow along
 
-Project page: <https://ktalons.github.io/projects/bashedlogs/><br>
-Blog posts: <https://ktalons.github.io/blog/><br>
-Main site: <https://ktalons.github.io/><br>
-LinkedIn: <https://www.linkedin.com/in/ta1ons/>
+<img src="assets/bashedlogs-mark-64.png" width="20" align="top" alt=""> Project page: <https://ktalons.github.io/projects/bashedlogs/><br>
+<img src="assets/bashedlogs-mark-64.png" width="20" align="top" alt=""> Blog posts: <https://ktalons.github.io/blog/><br>
+<img src="assets/bashedlogs-mark-64.png" width="20" align="top" alt=""> Main site: <https://ktalons.github.io/><br>
+<img src="assets/bashedlogs-mark-64.png" width="20" align="top" alt=""> LinkedIn: <https://www.linkedin.com/in/ta1ons/>
 
 ## License
 
