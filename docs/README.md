@@ -23,4 +23,5 @@ Every markdown page in the bashedlogs repo, grouped by what you need it for. Sta
 | Page | What it covers |
 |---|---|
 | [CHANGELOG](../CHANGELOG.md) | Every release |
+| [Security policy](../SECURITY.md) | How to report a vulnerability privately |
 | [History](HISTORY.md) | What changed in 2.1, and why v2 is a rewrite |

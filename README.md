@@ -5,6 +5,7 @@
 [![macOS][mac-badge]][repo]
 [![Linux][linux-badge]][repo]
 [![License: MIT][mit-badge]][mit]
+[![Report a vulnerability][report-badge]][report]
 
 **Security log triage in one bash file.**
 
@@ -144,7 +145,7 @@ or your installed network lookup tools.
 
 ## Contributing and security
 
-Setup and commit rules are in the [contributing guide][defaults]. Report vulnerabilities privately through the [security policy][defaults].
+Setup and commit rules are in the [contributing guide][defaults]. Report vulnerabilities privately through the [advisory form][report], never in a public issue; [SECURITY.md](SECURITY.md) has the details.
 
 ## Follow along
 
@@ -167,3 +168,5 @@ MIT. See [LICENSE](LICENSE).
 [mit]: https://opensource.org/licenses/MIT
 [mit-badge]: https://img.shields.io/badge/License-MIT-3DA639?logo=opensourceinitiative&logoColor=white
 [defaults]: https://github.com/ktalons/.github
+[report-badge]: https://img.shields.io/badge/security-report_a_vulnerability-d73a49?logo=github
+[report]: https://github.com/ktalons/bashedlogs/security/advisories/new
