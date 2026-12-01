@@ -4,7 +4,7 @@ Rules that only bite inside this repo. Global rules still apply.
 
 ## Code notation
 
-This project follows the CODE NOTATION STANDARD, summarized in the README.
+This project follows the CODE NOTATION STANDARD, summarized in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 Every `.sh`, `.bats`, and `.bash` file carries the standard header and `# *--- Section ---*` headings.
 
 Three documented extensions, per section 14 of the standard:
