@@ -149,9 +149,9 @@ Setup and commit rules are in the [contributing guide][defaults]. Report vulnera
 
 ## Follow along
 
-<img src="assets/bashedlogs-mark-64.png" width="20" align="top" alt=""> Project page: <https://ktalons.github.io/projects/bashedlogs/><br>
-<img src="assets/bashedlogs-mark-64.png" width="20" align="top" alt=""> Blog posts: <https://ktalons.github.io/blog/><br>
-<img src="assets/bashedlogs-mark-64.png" width="20" align="top" alt=""> Main site: <https://ktalons.github.io/><br>
+<img src="assets/bashedlogs-mark-64.png" width="20" align="top" alt=""> Project page: <https://talons.blog/projects/bashedlogs/><br>
+<img src="assets/bashedlogs-mark-64.png" width="20" align="top" alt=""> Blog posts: <https://talons.blog/blog/><br>
+<img src="assets/bashedlogs-mark-64.png" width="20" align="top" alt=""> Main site: <https://talons.blog/><br>
 <img src="assets/bashedlogs-mark-64.png" width="20" align="top" alt=""> LinkedIn: <https://www.linkedin.com/in/ta1ons/>
 
 ## License
