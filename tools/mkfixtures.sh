@@ -104,10 +104,10 @@ cat > "$FIX/auth/normal.log" <<'EOF'
 Jun  3 08:00:01 bastion sshd[4001]: Accepted publickey for kyle from 198.51.100.7 port 50201 ssh2: RSA SHA256:aBcD
 Jun  3 08:00:01 bastion sshd[4001]: pam_unix(sshd:session): session opened for user kyle by (uid=0)
 Jun  3 12:15:40 bastion sshd[4001]: pam_unix(sshd:session): session closed for user kyle
-Jun  3 13:02:11 bastion sshd[4010]: Accepted publickey for sandra from 198.51.100.8 port 50230 ssh2: RSA SHA256:eFgH
-Jun  3 13:02:11 bastion sshd[4010]: pam_unix(sshd:session): session opened for user sandra by (uid=0)
+Jun  3 13:02:11 bastion sshd[4010]: Accepted publickey for morgan from 198.51.100.8 port 50230 ssh2: RSA SHA256:eFgH
+Jun  3 13:02:11 bastion sshd[4010]: pam_unix(sshd:session): session opened for user morgan by (uid=0)
 Jun  3 13:40:00 bastion sshd[4015]: Connection closed by 198.51.100.8 port 50231 [preauth]
-Jun  3 17:22:05 bastion sshd[4010]: pam_unix(sshd:session): session closed for user sandra
+Jun  3 17:22:05 bastion sshd[4010]: pam_unix(sshd:session): session closed for user morgan
 EOF
 
 # *--- Syslog, Journald, and Web Fixtures ---*
@@ -127,7 +127,7 @@ Jun 10 08:14:09 webserv kernel: [816754.321098] reportgen[5150]: segfault at 7f3
 Jun 10 09:00:00 webserv sudo: kyle : TTY=pts/0 ; PWD=/home/kyle ; USER=root ; COMMAND=/usr/bin/systemctl restart nginx
 Jun 10 09:00:00 webserv sudo: pam_unix(sudo:session): session opened for user root by kyle(uid=1000)
 Jun 10 09:00:04 webserv sudo: pam_unix(sudo:session): session closed for user root
-Jun 10 11:41:33 webserv sudo: sandra : 3 incorrect password attempts ; TTY=pts/1 ; PWD=/home/sandra ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+Jun 10 11:41:33 webserv sudo: morgan : 3 incorrect password attempts ; TTY=pts/1 ; PWD=/home/morgan ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
 Jun 10 12:00:07 webserv CRON[9310]: (www-data) CMD (php /var/www/queue-runner.php)
 Jun 10 12:10:22 webserv systemd[1]: logrotate.service: Succeeded.
 EOF
